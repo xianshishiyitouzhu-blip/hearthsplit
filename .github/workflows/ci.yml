@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gno-vm-tests:
+    name: Gno VM v1.8.1 Lint & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shallow-clone gnolang/gno v1.8.1 stdlibs & packages
+        run: git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git /tmp/gno-root
+
+      - name: Download official gno v1.8.1 Linux binary
+        run: |
+          curl -fsSL https://github.com/gnolang/gno/releases/download/v1.8.1/gno_linux_amd64 -o /usr/local/bin/gno
+          chmod +x /usr/local/bin/gno
+          gno version
+
+      - name: Run gno lint & gno test across p/splits and r/hearthsplit
+        run: |
+          mkdir -p /tmp/gno-ws/deps /tmp/gno-ws/hearthsplit
+          touch /tmp/gno-ws/gnowork.toml
+          cp -R /tmp/gno-root/examples/gno.land/p/nt /tmp/gno-ws/deps/nt
+          cp -R /tmp/gno-root/examples/gno.land/p/onbloc /tmp/gno-ws/deps/onbloc
+          cp -R gno/p /tmp/gno-ws/hearthsplit/p
+          cp -R gno/r /tmp/gno-ws/hearthsplit/r
+          cd /tmp/gno-ws
+          GNOROOT=/tmp/gno-root gno lint ./hearthsplit/p/splits ./hearthsplit/r/hearthsplit
+          GNOROOT=/tmp/gno-root gno test -v -root-dir /tmp/gno-root ./hearthsplit/p/splits ./hearthsplit/r/hearthsplit
+
+  web-workbench:
+    name: TypeScript Tests & Vite Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

@@ -1,0 +1,11 @@
+node_modules/
+web/node_modules/
+web/dist/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+*.tsbuildinfo
